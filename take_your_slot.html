@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Take Your Slot</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script defer src="js/icons.js"></script>
+    <link rel="stylesheet" href="css/style.css">
+  <style>
+    body{display:flex;align-items:center;justify-content:center;min-height:100vh;background:#000;padding:24px}
+    body.ready{background:var(--bg)}
+    .login-wrap{width:100%;max-width:440px;visibility:hidden}
+    body.ready .login-wrap{visibility:visible}
+    #session-banner{display:none;background:var(--primary-light);border:1px solid var(--primary);border-radius:10px;padding:10px 14px;font-size:13px;color:var(--primary-dark);margin-bottom:16px;text-align:center}
+    #session-banner b{font-weight:700}
+    #session-banner .links{margin-top:6px;display:flex;gap:14px;justify-content:center}
+    #session-banner a{color:var(--primary);font-weight:600;text-decoration:underline;cursor:pointer}
+    .login-brand{text-align:center;margin-bottom:32px}
+    .login-logo{width:64px;height:64px;background:linear-gradient(135deg,#0891B2,#22D3EE);border-radius:18px;display:inline-flex;align-items:center;justify-content:center;font-size:32px;margin-bottom:12px;box-shadow:0 8px 24px rgba(8,145,178,.3);animation:bob 2.4s ease-in-out infinite}
+    @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+    .login-title{font-size:27px;font-weight:800;color:var(--text)}
+    .login-sub{font-size:14px;color:var(--text-muted);margin-top:4px}
+    .login-card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:32px;box-shadow:0 4px 24px rgba(0,0,0,.06)}
+    .login-hint{padding:10px 14px;background:var(--primary-light);border-radius:8px;font-size:12.5px;color:var(--primary-dark);margin-bottom:20px;border-left:3px solid var(--primary)}
+    .pw-wrap{position:relative}
+    .pw-toggle{position:absolute;right:12px;top:50%;transform:translateY(-50%);background:none;border:none;cursor:pointer;color:var(--text-muted);font-size:16px;padding:4px}
+    .forgot-link{text-align:right;margin-top:6px;font-size:12.5px}
+    .forgot-link a{color:var(--primary);text-decoration:none;font-weight:500}
+    .forgot-link a:hover{text-decoration:underline}
+    @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+    .shake{animation:shake .3s ease}
+
+    @media(max-width:480px){
+      body{padding:16px}
+      .login-brand{margin-bottom:20px}
+      .login-logo{width:52px;height:52px;border-radius:14px}
+      .login-logo svg{width:30px;height:30px}
+      .login-title{font-size:22px}
+      .login-sub{font-size:12.5px}
+      .login-card{padding:20px 16px;border-radius:12px}
+    }
+
+    /* Welcome screen */
+    .welcome-overlay {
+      position: fixed; inset: 0; z-index: 9999;
+      background: #000;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .welcome-overlay video {
+      width: 100%; height: 100%; object-fit: cover;
+    }
+    .welcome-overlay.wipe-out {
+      animation: wipeRight .8s cubic-bezier(.7,0,.3,1) forwards;
+    }
+    @keyframes wipeRight {
+      0% { clip-path: inset(0 0 0 0); }
+      100% { clip-path: inset(0 0 0 100%); }
+    }
+
+    /* Tap to play overlay (mobile autoplay policy) */
+    .tap-to-start {
+      position: fixed; inset: 0; z-index: 10000;
+      background: #000;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 20px; cursor: pointer;
+    }
+    .tap-to-start .tap-icon {
+      width: 80px; height: 80px; border-radius: 50%;
+      background: rgba(255,255,255,.1); border: 2px solid rgba(255,255,255,.2);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 32px; color: #fff;
+      animation: tapPulse 2s ease-in-out infinite;
+    }
+    @keyframes tapPulse { 0%,100%{transform:scale(1);opacity:.8} 50%{transform:scale(1.08);opacity:1} }
+    .tap-to-start .tap-text {
+      font-family: 'Inter', sans-serif;
+      font-size: 16px; font-weight: 700; color: rgba(255,255,255,.7);
+      letter-spacing: 1px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- Tap to start (needed for autoplay with sound on mobile) -->
+<div class="tap-to-start" id="tap-to-start" onclick="startWelcome()">
+  <div class="tap-icon">▶</div>
+  <div class="tap-text">TAP TO ENTER</div>
+</div>
+
+<!-- Welcome video overlay -->
+<div class="welcome-overlay" id="welcome-overlay" style="display:none">
+  <video id="welcome-video" playsinline preload="auto" muted>
+    <source src="Welcome video.mp4" type="video/mp4">
+  </video>
+</div>
+<audio id="welcome-audio" preload="auto"><source src="Welcome.mp3" type="audio/mpeg"></audio>
+
+<!-- Login page (behind the welcome overlay) -->
+<div class="login-wrap">
+  <div class="login-brand">
+    <div class="login-logo">
+      <svg viewBox="0 0 64 64" width="38" height="38" style="filter:drop-shadow(0 2px 4px rgba(0,0,0,.15))">
+        <circle cx="32" cy="32" r="28" fill="none" stroke="#fff" stroke-width="3"/>
+        <circle cx="32" cy="32" r="2.5" fill="#fff"/>
+        <!-- hour hand -->
+        <line x1="32" y1="32" x2="32" y2="18" stroke="#fff" stroke-width="3" stroke-linecap="round" id="clock-hour"/>
+        <!-- minute hand -->
+        <line x1="32" y1="32" x2="32" y2="12" stroke="#fff" stroke-width="2" stroke-linecap="round" id="clock-min"/>
+        <!-- second hand -->
+        <line x1="32" y1="36" x2="32" y2="10" stroke="#22D3EE" stroke-width="1.2" stroke-linecap="round" id="clock-sec"/>
+        <!-- tick marks -->
+        <g stroke="#fff" stroke-width="2" stroke-linecap="round">
+          <line x1="32" y1="6" x2="32" y2="10"/>
+          <line x1="32" y1="54" x2="32" y2="58"/>
+          <line x1="6" y1="32" x2="10" y2="32"/>
+          <line x1="54" y1="32" x2="58" y2="32"/>
+        </g>
+      </svg>
+    </div>
+    <div class="login-title">Take Your Slot</div>
+    <div class="login-sub">Your day, perfectly scheduled — sign in to get started</div>
+  </div>
+
+  <div id="session-banner"></div>
+
+  <div class="login-card">
+    <form id="login-form" onsubmit="doLogin(event)">
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <input type="email" id="email" class="form-control" placeholder="you@institution.edu" required autocomplete="email">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <div class="pw-wrap">
+          <input type="password" id="password" class="form-control" placeholder="••••••••" required autocomplete="current-password" style="padding-right:40px">
+          <button type="button" class="pw-toggle" onclick="togglePw()"><i class="ti ti-eye"></i></button>
+        </div>
+        <div class="forgot-link"><a href="#" onclick="forgotPassword(event)">Forgot password?</a></div>
+      </div>
+      <button type="submit" class="btn btn-primary w-full" id="login-btn" style="margin-top:8px">Take My Slot →</button>
+    </form>
+
+    <p style="text-align:center;font-size:12px;color:var(--text-muted);margin-top:20px">No self sign-up · Accounts created by administrator</p>
+  </div>
+</div>
+
+<div class="toast-container"></div>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="js/firebase-config.js"></script>
+<script src="js/utils.js"></script>
+<script>
+// ── Live clock ──
+function tickClock(){
+  var now=new Date(),s=now.getSeconds(),m=now.getMinutes(),h=now.getHours()%12;
+  var se=document.getElementById('clock-sec'),me=document.getElementById('clock-min'),he=document.getElementById('clock-hour');
+  if(se)se.setAttribute('transform','rotate('+s*6+' 32 32)');
+  if(me)me.setAttribute('transform','rotate('+(m*6+s*0.1)+' 32 32)');
+  if(he)he.setAttribute('transform','rotate('+(h*30+m*0.5)+' 32 32)');
+}
+tickClock();
+setInterval(tickClock,1000);
+
+// ── Welcome screen logic ──
+const welcomeVideo = document.getElementById('welcome-video');
+const welcomeAudio = document.getElementById('welcome-audio');
+const welcomeOverlay = document.getElementById('welcome-overlay');
+const tapScreen = document.getElementById('tap-to-start');
+
+// Skip welcome if already seen this session
+if (sessionStorage.getItem('welcomePlayed')) {
+  tapScreen.style.display = 'none';
+  welcomeOverlay.style.display = 'none';
+  document.body.classList.add('ready');
+}
+
+function startWelcome() {
+  tapScreen.style.display = 'none';
+  welcomeOverlay.style.display = 'flex';
+  welcomeVideo.muted = false;
+  welcomeVideo.play();
+  welcomeAudio.play();
+}
+
+welcomeVideo.addEventListener('ended', function() {
+  sessionStorage.setItem('welcomePlayed', '1');
+  welcomeAudio.pause();
+  welcomeOverlay.classList.add('wipe-out');
+  welcomeOverlay.addEventListener('animationend', function() {
+    welcomeOverlay.remove();
+    document.body.classList.add('ready');
+  });
+});
+
+// ── Login logic ──
+let selectedRole='admin';
+function togglePw(){const inp=document.getElementById('password');inp.type=inp.type==='password'?'text':'password';}
+async function doLogin(e){
+  e.preventDefault();
+  const btn=document.getElementById('login-btn');btn.disabled=true;btn.textContent='Signing in…';
+  const email=document.getElementById('email').value.trim();
+  const password=document.getElementById('password').value;
+  try{
+    const cred=await firebase.auth().signInWithEmailAndPassword(email,password);
+    let doc=await db.collection('users').doc(cred.user.uid).get();
+
+    if(!doc.exists){
+      const uid=cred.user.uid;
+      const tSnap=await db.collection('teachers').where('email','==',email).limit(1).get();
+      if(!tSnap.empty){
+        const t=tSnap.docs[0].data();
+        await db.collection('users').doc(uid).set({uid,email,name:t.name||email,role:'teacher',department:t.department||'',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+        doc=await db.collection('users').doc(uid).get();
+      } else {
+        const sSnap=await db.collection('students').where('email','==',email).limit(1).get();
+        if(!sSnap.empty){
+          const s=sSnap.docs[0].data();
+          await db.collection('users').doc(uid).set({uid,email,name:s.name||email,role:'student',department:s.department||'',createdAt:firebase.firestore.FieldValue.serverTimestamp()});
+          doc=await db.collection('users').doc(uid).get();
+        }
+      }
+    }
+
+    if(!doc.exists){await firebase.auth().signOut();throw new Error('Account not found in system. Contact administrator.');}
+    const role=doc.data().role;
+    const map={admin:'admin/dashboard.html',teacher:'teacher/dashboard.html',student:'student/dashboard.html'};
+    window.location.href=map[role]||'take_your_slot.html';
+  }catch(err){
+    btn.disabled=false;btn.textContent='Take My Slot →';
+    document.getElementById('login-form').classList.add('shake');
+    setTimeout(()=>document.getElementById('login-form').classList.remove('shake'),400);
+    let msg=err.message;
+    if(msg.includes('user-not-found')||msg.includes('wrong-password')||msg.includes('invalid-credential'))msg='Invalid email or password.';
+    if(msg.includes('too-many-requests'))msg='Too many attempts. Please try again later.';
+    UI.toast(msg,'error');
+  }
+}
+async function forgotPassword(e){
+  e.preventDefault();
+  const email=document.getElementById('email').value.trim();
+  if(!email){UI.toast('Enter your email address first.','warning');return;}
+  try{await firebase.auth().sendPasswordResetEmail(email);UI.toast('Password reset email sent. Check your inbox.','success');}
+  catch(err){UI.toast(err.message,'error');}
+}
+
+async function bannerSignOut(){
+  try{ await firebase.auth().signOut(); }catch(e){}
+  document.getElementById('session-banner').style.display='none';
+}
+
+firebase.auth().onAuthStateChanged(async user=>{
+  if(!user) return;
+  const doc = await db.collection('users').doc(user.uid).get().catch(()=>null);
+  if(!doc?.exists) return;
+  const role = doc.data().role;
+  const map = {admin:'admin/dashboard.html', teacher:'teacher/dashboard.html', student:'student/dashboard.html'};
+  if(!map[role]) return;
+  const name = doc.data().name || 'there';
+  const banner = document.getElementById('session-banner');
+  banner.innerHTML = `You're already signed in as <b>${name}</b> (${role}).<div class="links"><a onclick="window.location.href='${map[role]}'">Go to dashboard</a><a onclick="bannerSignOut()">Sign out</a></div>`;
+  banner.style.display='block';
+});
+</script>
+</body>
+</html>

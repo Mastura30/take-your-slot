@@ -1,0 +1,14 @@
+{
+  "projects": {
+    "default": "autoroutine-da3d4-9afee"
+  },
+  "targets": {
+    "autoroutine-da3d4-9afee": {
+      "hosting": {
+        "main": [
+          "take-your-slot"
+        ]
+      }
+    }
+  }
+}

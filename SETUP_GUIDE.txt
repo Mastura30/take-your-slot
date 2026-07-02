@@ -1,0 +1,183 @@
+================================================================
+  AutoRoutine — Automated Routine Generator
+  Complete Setup Guide
+================================================================
+
+STEP 1 — CREATE FIREBASE PROJECT
+─────────────────────────────────
+1. Go to https://console.firebase.google.com
+2. Click "Add project" → name it (e.g. "AutoRoutine")
+3. Disable Google Analytics (optional) → Create project
+
+STEP 2 — ENABLE AUTHENTICATION
+─────────────────────────────────
+1. In Firebase Console → Authentication → Get Started
+2. Sign-in method → Email/Password → Enable → Save
+
+STEP 3 — CREATE FIRESTORE DATABASE
+─────────────────────────────────
+1. Firestore Database → Create database
+2. Choose "Start in production mode" → Select region → Done
+
+STEP 4 — SET FIRESTORE RULES
+─────────────────────────────────
+Firestore → Rules → paste the security rules block found
+inside the /* */ comment in js/firebase-config.js → Publish
+
+STEP 5 — GET YOUR FIREBASE CONFIG
+─────────────────────────────────
+1. Project Settings (gear icon) → General
+2. Scroll down → "Your apps" → Web app (</>)
+3. Register app (name it "AutoRoutine Web")
+4. Copy the firebaseConfig object values
+
+STEP 6 — CONFIGURE THE APP
+─────────────────────────────────
+Open: js/firebase-config.js
+Replace these placeholder values with your actual values:
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCCyH_5qGN3HAD8H-BlojLs6QcnuWLPgqc",
+  authDomain: "autoroutine-da3d4-9afee.firebaseapp.com",
+  projectId: "autoroutine-da3d4-9afee",
+  storageBucket: "autoroutine-da3d4-9afee.firebasestorage.app",
+  messagingSenderId: "32458009826",
+  appId: "1:32458009826:web:577ffb14346a0e3562c2bb"
+};
+
+STEP 7 — CREATE THE FIRST ADMIN ACCOUNT
+─────────────────────────────────
+1. Firebase Console → Authentication → Users → Add user
+2. Email: admin@yourdomain.com  Password: (strong password)
+3. Copy the User UID shown after creation
+
+4. Firestore → Data → Start collection
+   Collection ID: users
+   Document ID: (paste the UID from step 3)
+   Fields:
+     email  → string → admin@autoroutine.com
+     name   → string → Your Name
+     role   → string → admin
+     uid    → string → (same UID)
+
+STEP 8 — DEPLOY / SERVE THE APP
+─────────────────────────────────
+Option A — Firebase Hosting (recommended):
+  npm install -g firebase-tools
+  firebase login
+  firebase init hosting   (select your project, public dir = .)
+  firebase deploy
+  → Your app goes live at https://YOUR_PROJECT_ID.web.app
+
+Option B — Local development (VS Code):
+  Install "Live Server" extension
+  Right-click index.html → "Open with Live Server"
+  NOTE: Firebase auth requires a proper domain.
+  Use 127.0.0.1 (not localhost) or add it to
+  Firebase Auth → Settings → Authorized domains.
+
+Option C — Any static hosting:
+  Upload all files to Netlify, Vercel, GitHub Pages, etc.
+  Add the deployment domain to Firebase Auth → Authorized domains.
+
+STEP 9 — IMPORT USERS VIA CSV
+─────────────────────────────────
+1. Log in as Admin
+2. Admin Panel → Import Users → Download Template
+3. Fill in teacher/student emails, names, roles
+4. Upload the CSV → Import
+5. Each user gets a password-reset email to set their own password
+
+STEP 10 — FIRST RUN WORKFLOW
+─────────────────────────────────
+After logging in as Admin:
+
+  1. Rooms      → Add all classrooms and labs with capacity & facilities
+  2. Batches    → Add student batches (e.g. "CSE 7th Semester 2024")
+  3. Courses    → Add courses, set credit hours & hours/week, assign batches
+  4. Teachers   → Add teachers → Assign courses to them
+  5. Import     → Bulk import teacher & student accounts via CSV
+  6. Routine    → Click "Generate Routine" → Review stats → Activate
+  7. QR Codes   → Rooms page → each room has a "QR Code" button
+                  Print & place at room entrances
+
+================================================================
+  FILE STRUCTURE
+================================================================
+
+AutoRoutine/
+├── index.html                  ← Login page (all roles)
+├── css/
+│   └── style.css               ← Teal design system
+├── js/
+│   ├── firebase-config.js      ← ⚠️  PUT YOUR CREDENTIALS HERE
+│   ├── auth.js                 ← Authentication & role routing
+│   ├── utils.js                ← Firestore helpers, UI utilities
+│   ├── routine-generator.js    ← Auto-scheduling algorithm
+│   └── room-status.js          ← Real-time room status engine
+├── admin/
+│   ├── dashboard.html          ← Admin home + overview
+│   ├── teachers.html           ← Manage teachers + assign courses
+│   ├── students.html           ← View enrolled students
+│   ├── courses.html            ← Manage courses
+│   ├── batches.html            ← Manage student batches
+│   ├── rooms.html              ← Manage rooms + QR generation
+│   ├── routine.html            ← Generate + activate routines
+│   ├── bookings.html           ← Approve/reject booking requests
+│   ├── room-status.html        ← Live room status (all rooms)
+│   ├── analytics.html          ← Charts & system statistics
+│   └── import.html             ← Bulk CSV user import
+├── teacher/
+│   ├── dashboard.html          ← Teacher home + today's classes
+│   ├── routine.html            ← View routine (my/all/7-day)
+│   ├── room-status.html        ← Room status + free/book rooms
+│   └── bookings.html           ← Request & manage bookings
+├── student/
+│   ├── dashboard.html          ← Student home + schedule
+│   ├── routine.html            ← View routine (batch/all/7-day)
+│   └── room-status.html        ← Read-only room status
+└── qr/
+    └── index.html              ← Public QR scan page (no login)
+                                   URL: /qr/index.html?room=ROOM_ID
+
+================================================================
+  KEY FEATURES
+================================================================
+
+✅ Role-based access: Admin / Teacher / Student
+✅ No self sign-up — Admin imports users via CSV
+✅ Automated conflict-free routine generation
+✅ Real-time room status (updates every 60s)
+✅ QR code per room → public status page
+✅ 7-day schedule preview for all users
+✅ Room booking request & approval workflow
+✅ Teacher can free up their scheduled room
+✅ Admin books rooms for exams/meetings/seminars
+✅ Export routine as PDF or CSV
+✅ In-app notification system
+✅ Analytics dashboard with charts
+✅ Teal-themed soft & professional UI
+✅ Fully responsive (mobile-friendly)
+
+================================================================
+  COLOR PALETTE
+================================================================
+
+  Teal-1 (lightest) : #B8D8D9   Page backgrounds
+  Teal-2            : #8FBFC1   Borders, muted elements
+  Teal-3            : #6AA7AA   Hover states
+  Teal-4            : #4D8E91   Primary accent, links
+  Teal-5            : #38777B   Primary color (buttons)
+  Teal-6            : #27626A   Primary dark, headings
+  Teal-7 (darkest)  : #1A4D52   Sidebar background
+
+================================================================
+  SUPPORT
+================================================================
+
+Firebase Docs:   https://firebase.google.com/docs
+Auth Docs:       https://firebase.google.com/docs/auth
+Firestore Docs:  https://firebase.google.com/docs/firestore
+Hosting Docs:    https://firebase.google.com/docs/hosting
+
+================================================================

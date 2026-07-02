@@ -1,0 +1,55 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAuth() { return request.auth != null; }
+    function role() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+    function isAdmin()   { return isAuth() && role() == 'admin'; }
+    function isTeacher() { return isAuth() && (role() == 'teacher' || role() == 'admin'); }
+    function isStudent() { return isAuth() && role() != null; }
+
+    match /users/{uid} {
+      allow read:  if isAuth() && (request.auth.uid == uid || isAdmin());
+      allow write: if isAdmin();
+      allow update: if isAuth() && request.auth.uid == uid
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['photoURL']);
+    }
+
+    match /teachers/{id} {
+      allow read: if isAuth();
+      allow write: if isAdmin();
+      allow update: if isAuth() && resource.data.uid == request.auth.uid
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title']);
+    }
+
+    match /students/{id} {
+      allow read: if isAuth();
+      allow write: if isAdmin();
+      allow update: if isAuth() && resource.data.uid == request.auth.uid
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['batchId','labGroup','studentId']);
+    }
+
+    match /courses/{id}       { allow read: if isAuth(); allow write: if isAdmin(); }
+    match /batches/{id}       { allow read: if isAuth(); allow write: if isAdmin(); }
+    match /rooms/{id}         { allow read: if true;     allow write: if isAdmin(); }
+    match /routines/{id}      { allow read: if true;     allow write: if isAdmin(); }
+    match /settings/{id}      { allow read: if isAuth(); allow write: if isAdmin(); }
+    match /departments/{id}   { allow read: if isAuth(); allow write: if isAdmin(); }
+
+    match /bookings/{id} {
+      allow read:   if true;
+      allow create: if isTeacher();
+      allow update: if isAdmin() || (isTeacher() && request.auth.uid == resource.data.bookedByUid && resource.data.status == 'pending');
+      allow delete: if isAdmin();
+    }
+
+    match /notifications/{id} {
+      allow read:   if isAuth() && (resource.data.toUid == request.auth.uid || isAdmin());
+      allow create: if isAuth();
+      allow update: if isAuth() && resource.data.toUid == request.auth.uid;
+      allow delete: if isAdmin();
+    }
+  }
+}

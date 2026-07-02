@@ -1,0 +1,23 @@
+{
+  "functions": {
+    "source": "functions"
+  },
+  "firestore": {
+    "rules": "firestore.rules"
+  },
+  "hosting": {
+    "target": "main",
+    "public": ".",
+    "rewrites": [
+      { "source": "/", "destination": "/take_your_slot.html" }
+    ],
+    "ignore": [
+      "firebase.json",
+      "firestore.rules",
+      ".firebaserc",
+      "**/node_modules/**",
+      "functions/**",
+      "firebase-debug.log"
+    ]
+  }
+}
